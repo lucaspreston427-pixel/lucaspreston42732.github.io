@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Roblox Shirt Maker — Emo / Gang Presets</title>
+<style>
+  :root{--bg:#0b0f14;--panel:rgba(255,255,255,0.04);--accent:#8ab4ff}
+  body{margin:0;height:100vh;font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#071224,#0b1220);color:#e6eef6}
+  .wrap{display:flex;gap:12px;padding:12px}
+  .left{width:360px;background:var(--panel);padding:12px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+  .left h2{margin:0 0 6px 0;font-size:18px}
+  label{display:block;font-size:12px;color:#b9d6e6;margin-top:8px}
+  input[type="text"], select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+  button{margin-top:8px;padding:8px;border-radius:8px;border:0;background:var(--accent);color:#012;cursor:pointer;font-weight:700;width:100%}
+  .row{display:flex;gap:8px;margin-top:8px}
+  canvas{background:transparent;border-radius:8px;display:block;box-shadow:0 6px 18px rgba(0,0,0,0.5)}
+  .controls small{color:#9fb8cc}
+  .presetGrid{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .presetBtn{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);cursor:pointer;background:transparent;font-size:12px}
+  .note{font-size:12px;color:#9fb8cc;margin-top:10px}
+</style>
+</head>
+<body>
+<div style="padding:10px 12px">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+    <img src="" alt="" style="width:44px;height:44px;filter:grayscale(100%);display:none"/>
+    <div>
+      <div style="font-weight:800;font-size:18px">Roblox Shirt Maker — Emo & Gang Styles</div>
+      <div style="font-size:12px;color:#9fb8cc">Create & export 585×559 PNGs ready for Roblox uploads.</div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="left">
+      <h2>Design tools</h2>
+
+      <label>Upload an image (your art or pattern)</label>
+      <input id="file" type="file" accept="image/*">
+
+      <label>Or choose a preset</label>
+      <div class="presetGrid" id="presets">
+        <!-- Buttons added by script -->
+      </div>
+
+      <label>Add text</label>
+      <input id="textInput" type="text" placeholder="e.g. LØST • 200X" />
+
+      <div class="row">
+        <input id="size" type="range" min="10" max="400" value="220" />
+        <input id="rot" type="range" min="-180" max="180" value="0" />
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="addLayer">Add Image Layer</button>
+        <button id="addText">Add Text Layer</button>
+      </div>
+
+      <label style="margin-top:10px">Layers (click to edit/remove)</label>
+      <div id="layers" style="min-height:66px;padding:8px;background:rgba(255,255,255,0.02);border-radius:8px"></div>
+
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="export">Export PNG (585×559)</button>
+        <button id="reset" style="background:#ff8a8a">Reset</button>
+      </div>
+
+      <div class="note">
+        <strong>Important:</strong> Do not copy other people’s art without permission. Use your own images or public-domain/Creative Commons images. 
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;gap:10px">
+      <div style="background:var(--panel);padding:10px;border-radius:10px">
+        <div style="font-size:13px;margin-bottom:6px">Template preview (drag layers in the preview to move)</div>
+        <canvas id="stage" width="585" height="559"></canvas>
+      </div>
+
+      <div style="display:flex;gap:8px">
+        <div style="flex:1;background:var(--panel);padding:10px;border-radius:10px">
+          <div style="font-weight:700">Quick tips</div>
+          <ul style="margin:6px 0 0 18px;color:#9fb8cc">
+            <li>Use dark colors, grunge textures, and stripes for emo style.</li>
+            <li>Gang style often uses badges, bold text, and chains — be careful with logos.</li>
+            <li>Use the size & rotate sliders before adding layers for faster placement.</li>
+          </ul>
+        </div>
+        <div style="width:220px;background:var(--panel);padding:10px;border-radius:10px">
+          <div style="font-weight:700">Ready-made patterns</div>
+          <div style="margin-top:6px;color:#9fb8cc">You can use these built-in elements legally — they are simple shapes we make in code.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== SETTINGS ========== */
+const TEMPLATE_W = 585, TEMPLATE_H = 559;
+
+/* ========== PRESERVE SIMPLE, SAFE BUILT-IN PRESETS ========== */
+const BUILTIN = [
+  { id:'emo_stripes', name:'Black Stripes', type:'pattern', draw: (ctx,w,h)=> {
+      ctx.fillStyle='#0b0b0b'; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='rgba(255,255,255,0.04)';
+      for(let i=0;i<20;i++){ ctx.fillRect(i*40 + (i%2?20:0),0,18,h); }
+      // add grunge specks
+      for(let i=0;i<250;i++){ ctx.fillStyle='rgba(255,255,255,'+ (Math.random()*0.08) +')'; ctx.fillRect(Math.random()*w, Math.random()*h, Math.random()*3+1, Math.random()*3+1);}
+    }},
+  { id:'skull', name:'Skull Badge', type:'svg', draw:(ctx,w,h)=>{
+      // simple stylized skull center
+      ctx.fillStyle='#080808'; ctx.fillRect(0,0,w,h);
+      ctx.save(); ctx.translate(w/2, h/2);
+      ctx.fillStyle='#e6eef6';
+      ctx.beginPath(); ctx.ellipse(0, -10, 70, 84, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle='#080808'; ctx.beginPath(); ctx.ellipse(-22,-4,18,22,0,0,Math.PI*2); ctx.ellipse(22,-4,18,22,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#080808'; ctx.fillRect(-36,40,72,18);
+      ctx.restore();
+    }},
+  { id:'chains', name:'Faded Chains', type:'pattern', draw:(ctx,w,h)=>{
+      ctx.fillStyle='#0a0a0a'; ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle='rgba(200,200,200,0.12)'; ctx.lineWidth=8;
+      for(let i=0;i<6;i++){ ctx.beginPath(); ctx.ellipse(100 + i*65, 120 + (i%2?30:0), 36,24, Math.PI/6, 0, Math.PI*2); ctx.stroke(); }
+      // diagonal chain lines
+      ctx.strokeStyle='rgba(255,255,255,0.04)'; ctx.lineWidth=2;
+      for(let i=0;i<20;i++){ ctx.beginPath(); ctx.moveTo(-50 + i*60, -20); ctx.lineTo(50 + i*60, h+20); ctx.stroke(); }
+    }}
+];
+
+/* ========== APP STATE ========== */
+const canvas = document.getElementById('stage');
+const ctx = canvas.getContext('2d', { willReadFrequently: false });
+const layersDiv = document.getElementById('layers');
+let layers = []; // array of {id, type:'image'|'text'|'preset', img/text, x,y, w, h, rot, alpha}
+
+/* ========== UTIL ======== */
+function uid(prefix='id'){ return prefix + Math.random().toString(36).slice(2,9); }
+function clearCanvas(){ ctx.clearRect(0,0,canvas.width, canvas.height); }
+function redraw(){
+  clearCanvas();
+  // white transparent background for PNG preview (works for Roblox)
+  ctx.save();
+  // draw ordering: bottom to top
+  for(let i=0;i<layers.length;i++){
+    const L = layers[i];
+    ctx.save();
+    ctx.globalAlpha = (L.alpha==null?1:L.alpha);
+    ctx.translate(L.x, L.y);
+    ctx.rotate((L.rot||0) * Math.PI/180);
+    if(L.type==='image' || L.type==='preset'){
+      if(L.img){
+        ctx.drawImage(L.img, -L.w/2, -L.h/2, L.w, L.h);
+      }
+    } else if(L.type==='text'){
+      ctx.font = `${L.size||48}px Inter, Arial`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      // stroke and fill for bold look
+      ctx.lineWidth = Math.max(2, Math.floor((L.size||48)/12));
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.fillStyle = L.color || '#ffffff';
+      ctx.strokeText(L.text, 0, 0);
+      ctx.fillText(L.text, 0, 0);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* ========== PRESET UI ========= */
+const presetsEl = document.getElementById('presets');
+BUILTIN.forEach(p => {
+  const b = document.createElement('button'); b.className='presetBtn'; b.textContent = p.name;
+  b.onclick = ()=> {
+    // create an offscreen image generated by drawing function
+    const off = document.createElement('canvas'); off.width = TEMPLATE_W; off.height = TEMPLATE_H;
+    const oc = off.getContext('2d');
+    p.draw(oc, off.width, off.height);
+    const img = new Image(); img.src = off.toDataURL();
+    img.onload = ()=> {
+      const L = { id:uid('layer'), type:'preset', presetId:p.id, img:img, x:TEMPLATE_W/2, y:TEMPLATE_H/2, w:Math.min(420, TEMPLATE_W-40), h:Math.min(420, TEMPLATE_H-40), rot:0 };
+      layers.push(L); renderLayersUI(); redraw();
+    };
+  };
+  presetsEl.appendChild(b);
+});
+
+/* ========== FILE UPLOAD ========= */
+const fileInput = document.getElementById('file');
+fileInput.onchange = (e)=>{
+  const f = e.target.files && e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=> {
+    const img = new Image();
+    img.onload = ()=> {
+      // scale to fit default size
+      const L = { id:uid('layer'), type:'image', img:img, x:TEMPLATE_W/2, y:TEMPLATE_H/2, w:Math.min(360, img.width, TEMPLATE_W-40), h:Math.min(360, img.height, TEMPLATE_H-40), rot:0 };
+      layers.push(L); renderLayersUI(); redraw();
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+};
+
+/* ========== LAYERS UI ========= */
+function renderLayersUI(){
+  layersDiv.innerHTML = '';
+  // show top-down order (top layers first)
+  for(let i=layers.length-1;i>=0;i--){
+    const L = layers[i];
+    const el = document.createElement('div');
+    el.style.display='flex'; el.style.justifyContent='space-between'; el.style.alignItems='center'; el.style.padding='6px 8px'; el.style.marginBottom='6px';
+    el.style.background='rgba(255,255,255,0.02)'; el.style.borderRadius='6px'; el.style.cursor='pointer';
+    el.innerHTML = `<div style="font-size:13px">${L.type==='text'? 'Text: ' + (L.text||'') : (L.type==='preset'? 'Preset' : 'Image')}</div>`;
+    const controls = document.createElement('div');
+    controls.style.display='flex'; controls.style.gap='6px';
+    const edit = document.createElement('button'); edit.textContent='Edit'; edit.style.padding='6px'; edit.onclick = (ev)=> { ev.stopPropagation(); openEditDialog(L); };
+    const del = document.createElement('button'); del.textContent='Delete'; del.style.padding='6px'; del.onclick = (ev)=> { ev.stopPropagation(); layers = layers.filter(x=>x.id!==L.id); renderLayersUI(); redraw(); };
+    controls.appendChild(edit); controls.appendChild(del);
+    el.appendChild(controls);
+    layersDiv.appendChild(el);
+  }
+}
+
+function openEditDialog(L){
+  // simple prompt-based editor (keeps UI tiny & simple)
+  if(L.type==='text'){
+    const newText = prompt('Edit text', L.text||'') || L.text;
+    L.text = newText;
+    const newSize = parseInt(prompt('Text size (px)', L.size||72) || L.size);
+    L.size = newSize;
+    const newColor = prompt('Text color hex (eg. #ffffff)', L.color||'#ffffff') || L.color;
+    L.color = newColor;
+  } else {
+    const newX = parseInt(prompt('X (px)', Math.round(L.x)) || L.x);
+    const newY = parseInt(prompt('Y (px)', Math.round(L.y)) || L.y);
+    const newW = parseInt(prompt('Width (px)', Math.round(L.w)) || L.w);
+    const newH = parseInt(prompt('Height (px)', Math.round(L.h)) || L.h);
+    const newRot = parseFloat(prompt('Rotation (deg)', L.rot||0) || L.rot);
+    L.x = newX; L.y = newY; L.w = newW; L.h = newH; L.rot = newRot;
+  }
+  renderLayersUI(); redraw();
+}
+
+/* ========== ADD LAYER BUTTONS ========= */
+document.getElementById('addLayer').onclick = ()=>{
+  // use currently selected file if any, otherwise use a preset sample
+  alert('Use the Upload button to add your own image, or click one of the presets to add a built-in element.');
+};
+
+document.getElementById('textInput').onkeydown = (e)=>{
+  if(e.key==='Enter'){ document.getElementById('addText').click(); }
+};
+document.getElementById('addText').onclick = ()=>{
+  const txt = document.getElementById('textInput').value.trim();
+  if(!txt){ alert('Type text first'); return; }
+  const size = 72;
+  const L = { id:uid('layer'), type:'text', text: txt, x:TEMPLATE_W/2, y:TEMPLATE_H/2, size:size, rot:0, color:'#ffffff' };
+  layers.push(L); renderLayersUI(); redraw();
+};
+
+/* ========== EXPORT ========== */
+document.getElementById('export').onclick = ()=>{
+  // prepare final canvas exactly 585x559 PNG
+  const out = document.createElement('canvas'); out.width = TEMPLATE_W; out.height = TEMPLATE_H;
+  const octx = out.getContext('2d');
+  // transparent background (Roblox accepts PNG transparency)
+  octx.clearRect(0,0,out.width,out.height);
+  // draw same order
+  for(let i=0;i<layers.length;i++){
+    const L = layers[i];
+    octx.save();
+    octx.globalAlpha = (L.alpha==null?1:L.alpha);
+    octx.translate(L.x, L.y);
+    octx.rotate((L.rot||0)*Math.PI/180);
+    if(L.type==='image' || L.type==='preset'){
+      if(L.img) octx.drawImage(L.img, -L.w/2, -L.h/2, L.w, L.h);
+    } else if(L.type==='text'){
+      octx.font = `${L.size||48}px Inter, Arial`;
+      octx.textAlign='center'; octx.textBaseline='middle';
+      octx.lineWidth = Math.max(2, Math.floor((L.size||48)/12));
+      octx.strokeStyle = 'rgba(0,0,0,0.85)';
+      octx.fillStyle = L.color || '#ffffff';
+      octx.strokeText(L.text, 0, 0);
+      octx.fillText(L.text, 0, 0);
+    }
+    octx.restore();
+  }
+  // download
+  const a = document.createElement('a'); a.download = 'roblox_shirt_585x559.png';
+  a.href = out.toDataURL('image/png');
+  a.click();
+};
+
+/* ========== RESET ========= */
+document.getElementById('reset').onclick = ()=>{ layers = []; renderLayersUI(); redraw(); };
+
+/* ========== DRAG-TO-MOVE LAYERS (mouse/touch) ========= */
+let dragging = null, dragOffset = {x:0,y:0};
+canvas.addEventListener('mousedown', (e)=> {
+  const r = canvas.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  // find topmost layer under mouse (iterate reverse)
+  for(let i=layers.length-1;i>=0;i--){
+    const L = layers[i];
+    // transform point to layer local coords
+    const dx = mx - L.x, dy = my - L.y;
+    const ang = -(L.rot||0)*Math.PI/180;
+    const lx = dx * Math.cos(ang) - dy * Math.sin(ang);
+    const ly = dx * Math.sin(ang) + dy * Math.cos(ang);
+    if(Math.abs(lx) <= L.w/2 && Math.abs(ly) <= L.h/2){
+      dragging = L;
+      dragOffset.x = lx; dragOffset.y = ly;
+      break;
+    }
+  }
+});
+window.addEventListener('mousemove', (e)=> {
+  if(!dragging) return;
+  const r = canvas.getBoundingClientRect();
+  const mx = e.clientX - r.left, my = e.clientY - r.top;
+  dragging.x = mx; dragging.y = my;
+  redraw();
+});
+window.addEventListener('mouseup', ()=> { dragging = null; });
+
+/* ========== INITIAL DRAW ========== */
+redraw();
+renderLayersUI();
+
+</script>
+</body>
+</html>
